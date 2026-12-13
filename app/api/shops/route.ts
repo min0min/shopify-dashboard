@@ -13,7 +13,13 @@ export async function POST(req: NextRequest) {
   }
   const count = await prisma.shop.count({ where: { googleAccountId } });
   const shop = await prisma.shop.create({
-    data: { name, googleAccountId, order: count },
+    data: {
+      name,
+      googleAccountId,
+      order: count,
+      // every shop starts with its Shopify subscription; the price is editable on the costs page
+      fixedCostItems: { create: { name: "Shopify 구독료", amount: 39 } },
+    },
   });
   return NextResponse.json(shop, { status: 201 });
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
+import { isDate, isMoney } from "@/app/lib/costInput";
 
 export async function PATCH(
   req: NextRequest,
@@ -7,18 +8,23 @@ export async function PATCH(
 ) {
   const { id } = await params;
   const body = await req.json();
-  const data: { name?: string; amount?: number } = {};
-  if (typeof body.name === "string" && body.name.trim()) {
-    data.name = body.name.trim();
+  const startDate = body.startDate || null;
+  const endDate = body.endDate || null;
+  const discountUntil = body.discountUntil || null;
+  const discountAmount = discountUntil ? body.discountAmount : null;
+  const validDates = [startDate, endDate, discountUntil].every((d) => d === null || isDate(d));
+  if (
+    !isMoney(body.amount) ||
+    !validDates ||
+    (discountUntil !== null && !isMoney(discountAmount)) ||
+    (startDate && endDate && endDate < startDate)
+  ) {
+    return NextResponse.json({ error: "invalid subscription" }, { status: 400 });
   }
-  if (body.amount !== undefined) {
-    const amount = Number(body.amount);
-    if (Number.isNaN(amount)) {
-      return NextResponse.json({ error: "invalid amount" }, { status: 400 });
-    }
-    data.amount = amount;
-  }
-  const item = await prisma.fixedCostItem.update({ where: { id }, data });
+  const item = await prisma.fixedCostItem.update({
+    where: { id },
+    data: { amount: body.amount, startDate, endDate, discountAmount, discountUntil },
+  });
   return NextResponse.json(item);
 }
 

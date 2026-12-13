@@ -7,14 +7,12 @@ import {
   formatRangeLabel,
   parseRangeParams,
   shopActiveFromDate,
-  shopFixedCostForRange,
   shopOrderCostForRange,
   shopRevenueForRange,
   shopTaxForRange,
 } from "@/app/lib/calc";
 import { settlementBalance } from "@/app/lib/settlement";
 import SummaryCards from "@/app/components/SummaryCards";
-import FixedCostManager from "@/app/components/FixedCostManager";
 import RevenueManager from "@/app/components/RevenueManager";
 import RevenueChart from "@/app/components/RevenueChart";
 import CostDonut from "@/app/components/CostDonut";
@@ -36,7 +34,7 @@ export default async function ShopPage({
       where: { id },
       include: {
         googleAccount: true,
-        fixedCostItems: { orderBy: { createdAt: "asc" } },
+        fixedCostItems: true,
         revenueEntries: { orderBy: { date: "desc" } },
       },
     }),
@@ -48,7 +46,6 @@ export default async function ShopPage({
 
   const range = parseRangeParams(from, to);
   const revenue = shopRevenueForRange(shop, range.from, range.to);
-  const fixedCost = shopFixedCostForRange(shop, range.from, range.to);
   const orderCost = shopOrderCostForRange(shop, range.from, range.to);
   const tax = shopTaxForRange(shop, range.from, range.to);
   const chartSeries = chartSeriesForRange([shop], range.from, range.to).points;
@@ -86,7 +83,6 @@ export default async function ShopPage({
         <SummaryCards
           series={chartSeries}
           revenue={revenue}
-          fixedCost={fixedCost}
           orderCost={orderCost}
           tax={tax}
           settlementBalance={settlement}
@@ -99,11 +95,10 @@ export default async function ShopPage({
         <div className="min-w-0 lg:col-span-2">
           <RevenueChart title={`${shop.name} 매출과 발주`} data={chartSeries} />
         </div>
-        <CostDonut revenue={revenue} fixedCost={fixedCost} orderCost={orderCost} tax={tax} />
+        <CostDonut revenue={revenue} orderCost={orderCost} tax={tax} />
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-6">
-        <FixedCostManager shopId={shop.id} items={shop.fixedCostItems} />
         <RevenueManager shopId={shop.id} entries={shop.revenueEntries} />
       </div>
     </main>

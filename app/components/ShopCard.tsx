@@ -9,18 +9,16 @@ export default function ShopCard({
   name,
   activeFromDate,
   revenue,
-  fixedCost,
   orderCost,
 }: {
   id: string;
   name: string;
   activeFromDate: string;
   revenue: number;
-  fixedCost: number;
   orderCost: number;
 }) {
   const tax = revenue * TAX_RATE;
-  const netProfit = revenue - fixedCost - orderCost - tax;
+  const profit = revenue - orderCost - tax;
   return (
     <Link
       href={`/shops/${id}`}
@@ -54,12 +52,6 @@ export default function ShopCard({
           </p>
         </div>
         <div>
-          <p className="text-neutral-400 dark:text-neutral-500">고정비</p>
-          <p className="font-medium text-rose-600 dark:text-rose-400">
-            {formatCurrency(fixedCost)}
-          </p>
-        </div>
-        <div>
           <p className="text-neutral-400 dark:text-neutral-500">발주가격</p>
           <p className="font-medium text-amber-600 dark:text-amber-400">
             {formatCurrency(orderCost)}
@@ -71,16 +63,16 @@ export default function ShopCard({
             {formatCurrency(tax)}
           </p>
         </div>
-        <div className="col-span-2">
-          <p className="text-neutral-400 dark:text-neutral-500">순이익</p>
+        <div className="col-span-3">
+          <p className="text-neutral-400 dark:text-neutral-500">고정비 빼기 전 이익</p>
           <p
             className={`font-medium ${
-              netProfit >= 0
+              profit >= 0
                 ? "text-emerald-600 dark:text-emerald-400"
                 : "text-rose-600 dark:text-rose-400"
             }`}
           >
-            {formatCurrency(netProfit)}
+            {formatCurrency(profit)}
           </p>
         </div>
       </div>

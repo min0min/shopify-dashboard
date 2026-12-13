@@ -36,6 +36,10 @@ model FixedCostItem {
   id        String   @id @default(cuid())
   name      String
   amount    Float
+  startDate      String? // "YYYY-MM-DD", empty = from the shop's active date
+  endDate        String?
+  discountAmount Float? // monthly price that applies up to discountUntil
+  discountUntil  String?
   createdAt DateTime @default(now())
   shopId    String
   shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
@@ -61,4 +65,27 @@ model SettlementEntry {
   amount    Float
   memo      String?
   createdAt DateTime @default(now())
+}
+
+// Business-wide monthly costs (not tied to a shop). Amounts are USD.
+model CommonCost {
+  id        String               @id @default(cuid())
+  name      String
+  amount    Float // monthly price per unit
+  quantity  Int                  @default(1)
+  startDate String
+  endDate   String?
+  createdAt DateTime             @default(now())
+  overrides CommonCostOverride[]
+}
+
+// The actual billed total for one month, when it differs from the usual price.
+model CommonCostOverride {
+  id     String     @id @default(cuid())
+  month  String // "YYYY-MM"
+  amount Float
+  costId String
+  cost   CommonCost @relation(fields: [costId], references: [id], onDelete: Cascade)
+
+  @@unique([costId, month])
 }

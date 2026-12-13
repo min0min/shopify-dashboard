@@ -11,8 +11,8 @@ export default function TopBar({ revenueByDate }: { revenueByDate: Record<string
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // The settlement wallet is a running balance, so the period picker does not apply there.
-  if (pathname === "/settlement") return null;
+  // The wallet is a running balance and the costs page is by month, so no period picker there.
+  if (pathname === "/settlement" || pathname === "/costs") return null;
 
   const current = parseRangeParams(
     searchParams.get("from") ?? undefined,

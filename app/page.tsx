@@ -1,6 +1,12 @@
 import { prisma } from "@/app/lib/prisma";
 import { getUsdToKrwRate } from "@/app/lib/exchangeRate";
-import { chartSeriesForRange, formatRangeLabel, parseRangeParams, sumTotalsForRange } from "@/app/lib/calc";
+import {
+  chartSeriesForRange,
+  commonCostForRange,
+  formatRangeLabel,
+  parseRangeParams,
+  sumTotalsForRange,
+} from "@/app/lib/calc";
 import { settlementBalance } from "@/app/lib/settlement";
 import SummaryCards from "@/app/components/SummaryCards";
 import AccountCard from "@/app/components/AccountCard";
@@ -16,7 +22,7 @@ export default async function HomePage({
 }) {
   const { from, to } = await searchParams;
 
-  const [accounts, krwRate, settlementEntries] = await Promise.all([
+  const [accounts, krwRate, settlementEntries, commonCosts] = await Promise.all([
     prisma.googleAccount.findMany({
       orderBy: { order: "asc" },
       include: {
@@ -28,12 +34,15 @@ export default async function HomePage({
     }),
     getUsdToKrwRate(),
     prisma.settlementEntry.findMany(),
+    prisma.commonCost.findMany({ include: { overrides: true } }),
   ]);
 
   const allShops = accounts.flatMap((a) => a.shops);
   const range = parseRangeParams(from, to);
   const totals = sumTotalsForRange(allShops, range.from, range.to);
-  const chartSeries = chartSeriesForRange(allShops, range.from, range.to).points;
+  const chartSeries = chartSeriesForRange(allShops, range.from, range.to, commonCosts).points;
+  // Shop subscriptions plus business-wide costs: only this view subtracts fixed costs.
+  const fixedCost = totals.fixedCost + commonCostForRange(commonCosts, range.from, range.to);
   const settlement = settlementBalance(settlementEntries);
 
   return (
@@ -51,7 +60,7 @@ export default async function HomePage({
         <SummaryCards
           series={chartSeries}
           revenue={totals.revenue}
-          fixedCost={totals.fixedCost}
+          fixedCost={fixedCost}
           orderCost={totals.orderCost}
           tax={totals.tax}
           settlementBalance={settlement}
@@ -64,7 +73,7 @@ export default async function HomePage({
         <div className="min-w-0 lg:col-span-2">
           <RevenueChart title="매출과 발주" data={chartSeries} />
         </div>
-        <CostDonut revenue={totals.revenue} fixedCost={totals.fixedCost} orderCost={totals.orderCost} tax={totals.tax} />
+        <CostDonut revenue={totals.revenue} fixedCost={fixedCost} orderCost={totals.orderCost} tax={totals.tax} />
       </div>
 
       <div className="mt-4">
@@ -101,7 +110,6 @@ export default async function HomePage({
                   name={account.name}
                   shopCount={account.shops.length}
                   revenue={accTotals.revenue}
-                  fixedCost={accTotals.fixedCost}
                   orderCost={accTotals.orderCost}
                 />
               );

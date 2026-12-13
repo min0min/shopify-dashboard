@@ -1,4 +1,17 @@
-export type FixedCostItemLike = { amount: number };
+export type FixedCostItemLike = {
+  amount: number;
+  startDate: string | null;
+  endDate: string | null;
+  discountAmount: number | null;
+  discountUntil: string | null;
+};
+export type CommonCostLike = {
+  amount: number;
+  quantity: number;
+  startDate: string;
+  endDate: string | null;
+  overrides: { month: string; amount: number }[];
+};
 export type RevenueEntryLike = { date: string; amount: number; orderCost: number };
 export type ShopLike = {
   createdAt: Date;
@@ -31,10 +44,6 @@ export function daysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate();
 }
 
-export function shopFixedCostTotal(shop: ShopLike): number {
-  return shop.fixedCostItems.reduce((sum, item) => sum + item.amount, 0);
-}
-
 export function shopRevenueForDate(shop: ShopLike, date: string): number {
   return shop.revenueEntries
     .filter((entry) => entry.date === date)
@@ -44,7 +53,8 @@ export function shopRevenueForDate(shop: ShopLike, date: string): number {
 /** Truncates (never rounds) to 2 decimal places, e.g. 65.45555 -> 65.45 */
 export function truncateToCents(amount: number): number {
   const sign = amount < 0 ? -1 : 1;
-  return (sign * Math.floor(Math.abs(amount) * 100)) / 100;
+  // the tiny allowance keeps day-by-day sums such as 39.999999999 from dropping a cent
+  return (sign * Math.floor(Math.abs(amount) * 100 + 1e-6)) / 100;
 }
 
 export function formatCurrency(amount: number): string {
@@ -214,30 +224,47 @@ export function shopActiveFromDate(shop: ShopLike): string {
   return shop.activeFrom ?? koreanDate(shop.createdAt);
 }
 
-/**
- * Prorates the flat monthly fixed cost across the days actually covered by the range,
- * clipped to start no earlier than the shop's active-from date (a shop can't owe fixed
- * costs for days before it existed / went live).
- */
-export function shopFixedCostForRange(shop: ShopLike, from: string, to: string): number {
-  const monthlyTotal = shopFixedCostTotal(shop);
-  if (monthlyTotal === 0) return 0;
-  const activeFrom = shopActiveFromDate(shop);
-  const effectiveFrom = activeFrom > from ? activeFrom : from;
-  if (effectiveFrom > to) return 0;
-  return eachDateInRange(effectiveFrom, to).reduce((sum, date) => {
+/** Monthly price of a shop subscription on a given day, honouring a temporary discount. */
+export function shopItemPriceOn(item: FixedCostItemLike, date: string): number {
+  return item.discountAmount !== null && item.discountUntil !== null && date <= item.discountUntil
+    ? item.discountAmount
+    : item.amount;
+}
+
+/** Total of a common cost for one month: the billed amount if entered, else price x quantity. */
+export function commonCostForMonth(cost: CommonCostLike, month: string): number {
+  return cost.overrides.find((o) => o.month === month)?.amount ?? cost.amount * cost.quantity;
+}
+
+/** Adds up a monthly price day by day over the range. */
+function prorate(from: string, to: string, monthlyOn: (date: string) => number): number {
+  if (from > to) return 0;
+  return eachDateInRange(from, to).reduce((sum, date) => {
     const [y, m] = date.split("-").map(Number);
-    return sum + monthlyTotal / daysInMonth(y, m);
+    return sum + monthlyOn(date) / daysInMonth(y, m);
   }, 0);
 }
 
-export function shopNetProfitForRange(shop: ShopLike, from: string, to: string): number {
-  return (
-    shopRevenueForRange(shop, from, to) -
-    shopFixedCostForRange(shop, from, to) -
-    shopOrderCostForRange(shop, from, to) -
-    shopTaxForRange(shop, from, to)
-  );
+/**
+ * Shop subscription cost in the range. Nothing is charged before the shop's active date,
+ * or outside an item's own start and end dates.
+ */
+export function shopFixedCostForRange(shop: ShopLike, from: string, to: string): number {
+  const activeFrom = shopActiveFromDate(shop);
+  return shop.fixedCostItems.reduce((total, item) => {
+    let start = from > activeFrom ? from : activeFrom;
+    if (item.startDate && item.startDate > start) start = item.startDate;
+    const end = item.endDate && item.endDate < to ? item.endDate : to;
+    return total + prorate(start, end, (date) => shopItemPriceOn(item, date));
+  }, 0);
+}
+
+export function commonCostForRange(costs: CommonCostLike[], from: string, to: string): number {
+  return costs.reduce((total, cost) => {
+    const start = cost.startDate > from ? cost.startDate : from;
+    const end = cost.endDate && cost.endDate < to ? cost.endDate : to;
+    return total + prorate(start, end, (date) => commonCostForMonth(cost, date.slice(0, 7)));
+  }, 0);
 }
 
 export function sumTotalsForRange(shops: ShopLike[], from: string, to: string) {
@@ -275,11 +302,16 @@ function monthLabel(month: string): string {
   return `${Number(m)}월`;
 }
 
-/** Daily points for ranges of a month or less, monthly points for longer ranges. */
+/**
+ * Daily points for ranges of a month or less, monthly points for longer ranges.
+ * Pass the common costs for the business-wide view, where net profit subtracts all fixed
+ * costs. Without them (account and shop views) the profit is before fixed costs.
+ */
 export function chartSeriesForRange(
   shops: ShopLike[],
   from: string,
-  to: string
+  to: string,
+  commonCosts?: CommonCostLike[]
 ): { granularity: "day" | "month"; points: ChartPoint[] } {
   const point = (key: string, label: string, start: string, end: string): ChartPoint => {
     const totals = sumTotalsForRange(shops, start, end);
@@ -288,7 +320,11 @@ export function chartSeriesForRange(
       label,
       revenue: totals.revenue,
       orderCost: totals.orderCost,
-      netProfit: totals.revenue - totals.fixedCost - totals.orderCost - totals.tax,
+      netProfit:
+        totals.revenue -
+        totals.orderCost -
+        totals.tax -
+        (commonCosts ? totals.fixedCost + commonCostForRange(commonCosts, start, end) : 0),
     };
   };
 

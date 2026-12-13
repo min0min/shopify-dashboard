@@ -7,18 +7,20 @@ export default function CostDonut({
   tax,
 }: {
   revenue: number;
-  fixedCost: number;
+  fixedCost?: number;
   orderCost: number;
   tax: number;
 }) {
-  const costs = fixedCost + orderCost + tax;
+  const costs = (fixedCost ?? 0) + orderCost + tax;
   const netProfit = revenue - costs;
   const total = netProfit >= 0 ? revenue : costs;
   const slices = [
     { label: "발주", value: orderCost, color: "var(--series-order)" },
-    { label: "고정비", value: fixedCost, color: "var(--series-fixed)" },
+    ...(fixedCost === undefined
+      ? []
+      : [{ label: "고정비", value: fixedCost, color: "var(--series-fixed)" }]),
     { label: "세금", value: tax, color: "var(--series-tax)" },
-    { label: "순이익", value: Math.max(netProfit, 0), color: "var(--series-revenue)" },
+    { label: fixedCost === undefined ? "남은 금액" : "순이익", value: Math.max(netProfit, 0), color: "var(--series-revenue)" },
   ].map((s) => ({ ...s, percent: total > 0 ? (s.value / total) * 100 : 0 }));
 
   return (

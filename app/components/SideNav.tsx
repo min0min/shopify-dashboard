@@ -58,6 +58,9 @@ export default function SideNav({ accounts }: { accounts: Account[] }) {
           <Link href="/" className={itemClass(pathname === "/")}>
             홈
           </Link>
+          <Link href="/costs" className={itemClass(pathname === "/costs")}>
+            고정비
+          </Link>
           <Link href="/settlement" className={itemClass(pathname === "/settlement")}>
             정산 지갑
           </Link>
@@ -102,6 +105,9 @@ export default function SideNav({ accounts }: { accounts: Account[] }) {
         <nav className="mt-5 space-y-1">
           <Link href="/" className={itemClass(pathname === "/")}>
             홈
+          </Link>
+          <Link href="/costs" className={itemClass(pathname === "/costs")}>
+            고정비
           </Link>
           <Link href="/settlement" className={itemClass(pathname === "/settlement")}>
             정산 지갑

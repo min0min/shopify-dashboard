@@ -73,7 +73,6 @@ export default async function AccountPage({
         <SummaryCards
           series={chartSeries}
           revenue={totals.revenue}
-          fixedCost={totals.fixedCost}
           orderCost={totals.orderCost}
           tax={totals.tax}
           settlementBalance={settlement}
@@ -86,7 +85,7 @@ export default async function AccountPage({
         <div className="min-w-0 lg:col-span-2">
           <RevenueChart title={`${account.name} 매출과 발주`} data={chartSeries} />
         </div>
-        <CostDonut revenue={totals.revenue} fixedCost={totals.fixedCost} orderCost={totals.orderCost} tax={totals.tax} />
+        <CostDonut revenue={totals.revenue} orderCost={totals.orderCost} tax={totals.tax} />
       </div>
 
       <div className="mt-10">
@@ -113,7 +112,6 @@ export default async function AccountPage({
                   name={shop.name}
                   activeFromDate={shopActiveFromDate(shop)}
                   revenue={shopTotals.revenue}
-                  fixedCost={shopTotals.fixedCost}
                   orderCost={shopTotals.orderCost}
                 />
               );

@@ -20,7 +20,8 @@ export default function SummaryCards({
   series,
 }: {
   revenue: number;
-  fixedCost: number;
+  /** Only the business-wide view passes this; other views show profit before fixed costs. */
+  fixedCost?: number;
   orderCost: number;
   tax: number;
   settlementBalance: number;
@@ -28,7 +29,7 @@ export default function SummaryCards({
   krwRate: number;
   series: ChartPoint[];
 }) {
-  const netProfit = revenue - fixedCost - orderCost - tax;
+  const netProfit = revenue - (fixedCost ?? 0) - orderCost - tax;
   const cards = [
     {
       label: "총 매출",
@@ -41,12 +42,14 @@ export default function SummaryCards({
       spark: { values: series.map((p) => p.orderCost), color: "var(--series-order)" },
     },
     {
-      label: "순이익",
+      label: fixedCost === undefined ? "고정비 빼기 전 이익" : "순이익",
       value: netProfit,
       highlight: true,
       spark: { values: series.map((p) => p.netProfit), color: "var(--series-revenue)" },
     },
-    { label: "고정비", value: fixedCost, note: "선택한 기간만큼 계산" },
+    ...(fixedCost === undefined
+      ? []
+      : [{ label: "고정비 →", value: fixedCost, note: "눌러서 관리 · 기간만큼 계산", href: "/costs" }]),
     { label: `세금 (${Math.round(TAX_RATE * 100)}%)`, value: tax, note: "매출 기준" },
   ];
 
@@ -54,24 +57,35 @@ export default function SummaryCards({
     <div>
       <p className={`${LABEL} mb-2`}>{rangeLabel} 기준</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {cards.map((c) => (
-          <div key={c.label} className={c.highlight ? `${CARD} ring-2 ring-brand` : CARD}>
-            <p className={LABEL}>{c.label}</p>
-            <p
-              className={`mt-1 text-xl sm:text-2xl font-semibold ${
-                c.highlight ? (netProfit >= 0 ? GOOD : BAD) : ""
-              }`}
-            >
-              {formatCurrency(c.value)}
-            </p>
-            <p className={SUB}>{formatKRW(c.value, krwRate)}</p>
-            {c.spark ? (
-              <Sparkline values={c.spark.values} color={c.spark.color} />
-            ) : (
-              <p className={`mt-3 ${SUB}`}>{c.note}</p>
-            )}
-          </div>
-        ))}
+        {cards.map((c) => {
+          const body = (
+            <>
+              <p className={LABEL}>{c.label}</p>
+              <p
+                className={`mt-1 text-xl sm:text-2xl font-semibold ${
+                  c.highlight ? (netProfit >= 0 ? GOOD : BAD) : ""
+                }`}
+              >
+                {formatCurrency(c.value)}
+              </p>
+              <p className={SUB}>{formatKRW(c.value, krwRate)}</p>
+              {c.spark ? (
+                <Sparkline values={c.spark.values} color={c.spark.color} />
+              ) : (
+                <p className={`mt-3 ${SUB}`}>{c.note}</p>
+              )}
+            </>
+          );
+          return c.href ? (
+            <Link key={c.label} href={c.href} className={`${CARD} transition hover:shadow-md`}>
+              {body}
+            </Link>
+          ) : (
+            <div key={c.label} className={c.highlight ? `${CARD} ring-2 ring-brand` : CARD}>
+              {body}
+            </div>
+          );
+        })}
         <Link
           href="/settlement"
           className="rounded-2xl border border-brand/20 bg-brand-soft dark:bg-brand/20 p-4 shadow-sm transition hover:shadow-md"
