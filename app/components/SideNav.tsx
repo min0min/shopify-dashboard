@@ -94,7 +94,7 @@ export default function SideNav({ accounts }: { accounts: Account[] }) {
         </div>
       </header>
 
-      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col overflow-y-auto bg-brand px-3 py-5 md:flex dark:bg-brand-strong">
+      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col overflow-y-auto bg-brand px-3 pt-5 pb-20 md:flex dark:bg-brand-strong">
         <Link href="/" className="px-3 text-base font-semibold text-white">
           쇼피파이 대시보드
         </Link>

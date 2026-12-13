@@ -5,6 +5,7 @@ import { prisma } from "@/app/lib/prisma";
 import { Suspense } from "react";
 import SideNav from "@/app/components/SideNav";
 import TopBar from "@/app/components/TopBar";
+import ChatBot from "@/app/components/ChatBot";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -68,7 +69,10 @@ export default async function RootLayout({
             <TopBar revenueByDate={revenueByDate} />
           </Suspense>
           {children}
+          {/* room so the helper button never covers the last row */}
+          <div className="h-20" />
         </div>
+        <ChatBot />
       </body>
     </html>
   );
