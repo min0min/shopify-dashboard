@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import {
-  commonCostForRange,
   currentDate,
   daysInMonth,
   formatCurrency,
@@ -9,15 +8,16 @@ import {
   sumTotalsForRange,
 } from "@/app/lib/calc";
 import { settlementBalance } from "@/app/lib/settlement";
+import { loadBusinessCosts } from "@/app/lib/businessCosts";
 
 export const dynamic = "force-dynamic";
 
 /** Fixed question-and-answer set for the dashboard helper. No outside AI service is involved. */
 export async function GET() {
-  const [shops, settlementEntries, commonCosts] = await Promise.all([
+  const [shops, settlementEntries, business] = await Promise.all([
     prisma.shop.findMany({ include: { fixedCostItems: true, revenueEntries: true } }),
     prisma.settlementEntry.findMany(),
-    prisma.commonCost.findMany({ include: { overrides: true } }),
+    loadBusinessCosts(),
   ]);
 
   const today = currentDate();
@@ -32,7 +32,7 @@ export async function GET() {
 
   const totalsFor = (from: string, to: string) => {
     const t = sumTotalsForRange(shops, from, to);
-    const fixedCost = t.fixedCost + commonCostForRange(commonCosts, from, to);
+    const fixedCost = t.fixedCost + business.costForRange(shops, from, to);
     return { ...t, fixedCost, netProfit: t.revenue - fixedCost - t.orderCost - t.tax };
   };
   const now = totalsFor(thisMonth.from, thisMonth.to);

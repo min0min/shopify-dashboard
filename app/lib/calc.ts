@@ -237,7 +237,7 @@ export function commonCostForMonth(cost: CommonCostLike, month: string): number 
 }
 
 /** Adds up a monthly price day by day over the range. */
-function prorate(from: string, to: string, monthlyOn: (date: string) => number): number {
+export function prorate(from: string, to: string, monthlyOn: (date: string) => number): number {
   if (from > to) return 0;
   return eachDateInRange(from, to).reduce((sum, date) => {
     const [y, m] = date.split("-").map(Number);
@@ -304,14 +304,14 @@ function monthLabel(month: string): string {
 
 /**
  * Daily points for ranges of a month or less, monthly points for longer ranges.
- * Pass the common costs for the business-wide view, where net profit subtracts all fixed
+ * Pass the business-wide costs for the home view, where net profit subtracts all fixed
  * costs. Without them (account and shop views) the profit is before fixed costs.
  */
 export function chartSeriesForRange(
   shops: ShopLike[],
   from: string,
   to: string,
-  commonCosts?: CommonCostLike[]
+  businessCosts?: (from: string, to: string) => number
 ): { granularity: "day" | "month"; points: ChartPoint[] } {
   const point = (key: string, label: string, start: string, end: string): ChartPoint => {
     const totals = sumTotalsForRange(shops, start, end);
@@ -324,7 +324,7 @@ export function chartSeriesForRange(
         totals.revenue -
         totals.orderCost -
         totals.tax -
-        (commonCosts ? totals.fixedCost + commonCostForRange(commonCosts, start, end) : 0),
+        (businessCosts ? totals.fixedCost + businessCosts(start, end) : 0),
     };
   };
 

@@ -30,6 +30,7 @@ model Shop {
   googleAccount   GoogleAccount   @relation(fields: [googleAccountId], references: [id], onDelete: Cascade)
   fixedCostItems  FixedCostItem[]
   revenueEntries  RevenueEntry[]
+  gskAssignments  GskAssignment[]
 }
 
 model FixedCostItem {
@@ -65,6 +66,23 @@ model SettlementEntry {
   amount    Float
   memo      String?
   createdAt DateTime @default(now())
+}
+
+// Which GSK fee a shop pays, from a given month on (until a later row says otherwise).
+model GskAssignment {
+  id        String   @id @default(cuid())
+  role      String // "FIRST" | "ADDITIONAL" | "NONE"
+  fromMonth String // "YYYY-MM"
+  createdAt DateTime @default(now())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, fromMonth])
+}
+
+model GskSetting {
+  id           String  @id
+  prepaidUntil String? // the first-shop fee is waived up to this date
 }
 
 // Business-wide monthly costs (not tied to a shop). Amounts are USD.

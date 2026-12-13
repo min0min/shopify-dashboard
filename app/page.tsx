@@ -2,12 +2,12 @@ import { prisma } from "@/app/lib/prisma";
 import { getUsdToKrwRate } from "@/app/lib/exchangeRate";
 import {
   chartSeriesForRange,
-  commonCostForRange,
   formatRangeLabel,
   parseRangeParams,
   sumTotalsForRange,
 } from "@/app/lib/calc";
 import { settlementBalance } from "@/app/lib/settlement";
+import { loadBusinessCosts } from "@/app/lib/businessCosts";
 import SummaryCards from "@/app/components/SummaryCards";
 import AccountCard from "@/app/components/AccountCard";
 import AddAccountForm from "@/app/components/AddAccountForm";
@@ -22,7 +22,7 @@ export default async function HomePage({
 }) {
   const { from, to } = await searchParams;
 
-  const [accounts, krwRate, settlementEntries, commonCosts] = await Promise.all([
+  const [accounts, krwRate, settlementEntries, business] = await Promise.all([
     prisma.googleAccount.findMany({
       orderBy: { order: "asc" },
       include: {
@@ -34,15 +34,17 @@ export default async function HomePage({
     }),
     getUsdToKrwRate(),
     prisma.settlementEntry.findMany(),
-    prisma.commonCost.findMany({ include: { overrides: true } }),
+    loadBusinessCosts(),
   ]);
 
   const allShops = accounts.flatMap((a) => a.shops);
   const range = parseRangeParams(from, to);
   const totals = sumTotalsForRange(allShops, range.from, range.to);
-  const chartSeries = chartSeriesForRange(allShops, range.from, range.to, commonCosts).points;
-  // Shop subscriptions plus business-wide costs: only this view subtracts fixed costs.
-  const fixedCost = totals.fixedCost + commonCostForRange(commonCosts, range.from, range.to);
+  const chartSeries = chartSeriesForRange(allShops, range.from, range.to, (start, end) =>
+    business.costForRange(allShops, start, end)
+  ).points;
+  // Shop subscriptions, common costs and service costs: only this view subtracts fixed costs.
+  const fixedCost = totals.fixedCost + business.costForRange(allShops, range.from, range.to);
   const settlement = settlementBalance(settlementEntries);
 
   return (

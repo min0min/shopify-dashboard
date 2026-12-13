@@ -11,6 +11,9 @@ import {
   shopFixedCostForRange,
 } from "@/app/lib/calc";
 import { isMonth } from "@/app/lib/costInput";
+import { loadBusinessCosts } from "@/app/lib/businessCosts";
+import { GSK_FIRST_FEE, GSK_RATE, gskCostForShop, gskRole } from "@/app/lib/gsk";
+import GskManager from "@/app/components/GskManager";
 import { AddCommonCost, CommonCostRow, ShopSubscriptionRow } from "@/app/components/CostForms";
 
 export default async function CostsPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
@@ -24,21 +27,25 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
     return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
   };
 
-  const [commonCosts, shops, krwRate] = await Promise.all([
-    prisma.commonCost.findMany({
-      orderBy: { createdAt: "asc" },
-      include: { overrides: { orderBy: { month: "desc" } } },
-    }),
+  const [business, shops, krwRate] = await Promise.all([
+    loadBusinessCosts(),
     prisma.shop.findMany({
       orderBy: [{ googleAccount: { order: "asc" } }, { order: "asc" }],
-      include: { googleAccount: true, fixedCostItems: { orderBy: { createdAt: "asc" } } },
+      include: { googleAccount: true, fixedCostItems: { orderBy: { createdAt: "asc" } }, revenueEntries: true },
     }),
     getUsdToKrwRate(),
   ]);
 
-  const shopRows = shops.map((shop) => ({ ...shop, revenueEntries: [] }));
-  const commonTotal = commonCostForRange(commonCosts, from, to);
-  const shopTotal = shopRows.reduce((sum, shop) => sum + shopFixedCostForRange(shop, from, to), 0);
+  const { commonCosts, assignments, prepaidUntil } = business;
+  const gskRows = shops.map((shop) => ({
+    id: shop.id,
+    name: `${shop.googleAccount.name} · ${shop.name}`,
+    role: gskRole(assignments, shop.id, month),
+    cost: gskCostForShop(shop, assignments, prepaidUntil, from, to),
+  }));
+  const gskTotal = gskRows.reduce((sum, row) => sum + row.cost, 0);
+  const commonTotal = commonCostForRange(commonCosts, from, to) + gskTotal;
+  const shopTotal = shops.reduce((sum, shop) => sum + shopFixedCostForRange(shop, from, to), 0);
   const card =
     "rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm";
   const muted = "text-sm text-neutral-500 dark:text-neutral-400";
@@ -97,10 +104,20 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
       <section className={card}>
         <h2 className="text-lg font-semibold">서비스 비용 (GSK, 회계사)</h2>
         <p className={muted}>
-          확정된 청구서 금액을 넣었어요. 금액이 달라진 달은 수정에서 그 달 청구액을 입력하세요. 세금 12%는 매출에서
-          따로 계산돼요.
+          GSK는 샵 구분을 고르면 자동으로 계산돼요. 회계사 비용은 금액이 달라진 달에 청구액을 입력하세요. 세금 12%는
+          매출에서 따로 계산돼요.
         </p>
-        <ul className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+        <GskManager
+          key={month}
+          month={month}
+          shops={gskRows}
+          prepaidUntil={prepaidUntil}
+          firstFee={GSK_FIRST_FEE}
+          ratePercent={GSK_RATE * 100}
+          total={gskTotal}
+          krwRate={krwRate}
+        />
+        <ul className="mt-3 divide-y divide-neutral-100 border-t border-neutral-100 dark:divide-neutral-800 dark:border-neutral-800">
           {commonCosts.filter((cost) => isService(cost.id)).map(row)}
         </ul>
       </section>
@@ -109,7 +126,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
         <h2 className="text-lg font-semibold">샵 구독료</h2>
         <p className={muted}>샵을 추가하면 월 $39로 자동 등록돼요. 시작일을 비워두면 샵 생성일부터 계산해요.</p>
         <ul className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-          {shopRows.map((shop) => (
+          {shops.map((shop) => (
             <ShopSubscriptionRow
               key={shop.id}
               shopId={shop.id}
