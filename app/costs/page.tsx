@@ -43,6 +43,17 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
     "rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm";
   const muted = "text-sm text-neutral-500 dark:text-neutral-400";
 
+  const isService = (id: string) => id.startsWith("service_");
+  const row = (cost: (typeof commonCosts)[number]) => (
+    <CommonCostRow
+      key={`${cost.id}-${cost.amount}-${cost.quantity}-${cost.startDate}-${cost.endDate}`}
+      cost={cost}
+      month={month}
+      monthTotal={commonCostForRange([cost], from, to)}
+      krwRate={krwRate}
+    />
+  );
+
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 space-y-4 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -70,7 +81,7 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
         </p>
         <p className="text-sm text-brand dark:text-green-300">{formatKRW(commonTotal + shopTotal, krwRate)}</p>
         <p className="mt-2 text-sm text-brand dark:text-green-300">
-          공통 비용 {formatCurrency(commonTotal)} + 샵 구독료 {formatCurrency(shopTotal)}
+          공통·서비스 비용 {formatCurrency(commonTotal)} + 샵 구독료 {formatCurrency(shopTotal)}
         </p>
       </div>
 
@@ -78,17 +89,20 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
         <h2 className="text-lg font-semibold">공통 비용</h2>
         <p className={muted}>구독을 끝낼 때는 삭제하지 말고 해지일을 넣어야 지난 기록이 남아요.</p>
         <ul className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-          {commonCosts.map((cost) => (
-            <CommonCostRow
-              key={`${cost.id}-${cost.amount}-${cost.quantity}-${cost.startDate}-${cost.endDate}`}
-              cost={cost}
-              month={month}
-              monthTotal={commonCostForRange([cost], from, to)}
-              krwRate={krwRate}
-            />
-          ))}
+          {commonCosts.filter((cost) => !isService(cost.id)).map(row)}
         </ul>
         <AddCommonCost defaultStart={currentDate()} />
+      </section>
+
+      <section className={card}>
+        <h2 className="text-lg font-semibold">서비스 비용 (GSK, 회계사)</h2>
+        <p className={muted}>
+          확정된 청구서 금액을 넣었어요. 금액이 달라진 달은 수정에서 그 달 청구액을 입력하세요. 세금 12%는 매출에서
+          따로 계산돼요.
+        </p>
+        <ul className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+          {commonCosts.filter((cost) => isService(cost.id)).map(row)}
+        </ul>
       </section>
 
       <section className={card}>
