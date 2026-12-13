@@ -94,7 +94,7 @@ export default function RevenueManager({
   }
 
   return (
-    <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm">
+    <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm">
       <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">일별 매출</h2>
       <p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
         매출을 입력할 때 아마존 발주가격도 함께 입력해주세요.
@@ -106,7 +106,7 @@ export default function RevenueManager({
         </p>
       ) : (
         <div className="mt-4 max-h-72 overflow-y-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead>
               <tr className="text-left text-neutral-400 dark:text-neutral-500">
                 <th className="pb-2 font-medium">날짜</th>
@@ -247,7 +247,7 @@ export default function RevenueManager({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-neutral-900 dark:bg-white px-4 py-2 text-sm font-medium text-white dark:text-neutral-900 disabled:opacity-50"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
           {pending ? "저장중..." : "저장"}
         </button>

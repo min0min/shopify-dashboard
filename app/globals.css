@@ -7,6 +7,10 @@
   --chart-line: #2a78d6;
   --chart-surface: #fcfcfb;
   --chart-crosshair: #c3c2b7;
+  --series-revenue: #3f8f2a;
+  --series-order: #2a78d6;
+  --series-fixed: #d98a00;
+  --series-tax: #d4537e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -16,10 +20,17 @@
     --chart-line: #3987e5;
     --chart-surface: #1a1a19;
     --chart-crosshair: #383835;
+    --series-revenue: #4c9a34;
+    --series-order: #3987e5;
+    --series-fixed: #c98500;
+    --series-tax: #d55181;
   }
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --color-brand: #3b6d11;
+  --color-brand-strong: #27500a;
+  --color-brand-soft: #eaf3de;
   --font-mono: var(--font-geist-mono);
 }

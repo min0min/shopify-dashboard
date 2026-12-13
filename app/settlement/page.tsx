@@ -19,7 +19,7 @@ export default async function SettlementPage() {
   const withdrawals = entries.filter((e) => e.type === "WITHDRAWAL");
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 sm:px-6">
       <Link
         href="/"
         className="text-sm text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200"
@@ -28,7 +28,7 @@ export default async function SettlementPage() {
       </Link>
 
       <div className="mt-3 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+        <div className="flex-1 rounded-2xl border border-brand/20 bg-brand-soft p-5 dark:bg-brand/20">
           <p className="text-xs uppercase tracking-wide text-neutral-400 dark:text-neutral-500">정산금</p>
           <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">정산 지갑</h1>
           <p

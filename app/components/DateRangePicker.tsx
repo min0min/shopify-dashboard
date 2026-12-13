@@ -78,7 +78,7 @@ function MonthGrid({
               onMouseEnter={() => onDayMouseEnter(dateStr)}
               className={`relative mx-auto flex h-7 w-7 items-center justify-center rounded-full ${
                 isEndpoint
-                  ? "bg-neutral-900 dark:bg-white text-white dark:text-neutral-900"
+                  ? "bg-brand text-white"
                   : isInRange
                   ? "bg-neutral-100 dark:bg-neutral-700 text-neutral-900 dark:text-neutral-100"
                   : "text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-700"
@@ -203,7 +203,7 @@ export default function DateRangePicker({
       </button>
 
       {open && (
-        <div className="absolute left-0 z-20 mt-2 w-[560px] rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-3 shadow-lg">
+        <div className="absolute right-0 z-30 mt-2 w-[calc(100vw-2rem)] sm:w-[560px] rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-3 shadow-lg">
           <div className="mb-3 flex items-center gap-2">
             <div className="flex-1 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 px-3 py-1.5 text-sm text-neutral-700 dark:text-neutral-300">
               {formatKoreanDate(draftFrom)}
@@ -214,9 +214,9 @@ export default function DateRangePicker({
             </div>
           </div>
 
-          <div className="flex gap-3">
-            <div className="w-28 shrink-0 border-r border-neutral-100 dark:border-neutral-700 pr-2">
-              <ul className="flex flex-col gap-0.5">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="shrink-0 border-b border-neutral-100 dark:border-neutral-700 pb-2 sm:w-28 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-2">
+              <ul className="flex flex-wrap gap-0.5 sm:flex-col">
                 {presetRanges().map((preset) => (
                   <li key={preset.key}>
                     <button
@@ -254,7 +254,7 @@ export default function DateRangePicker({
                   ▶
                 </button>
               </div>
-              <div className="flex gap-4">
+              <div className="flex flex-col gap-4 sm:flex-row">
                 <MonthGrid
                   year={leftView.year}
                   month={leftView.month}
@@ -289,7 +289,7 @@ export default function DateRangePicker({
               type="button"
               onClick={handleApply}
               disabled={!draftFrom || !draftTo}
-              className="rounded-lg bg-neutral-900 dark:bg-white px-3 py-1.5 text-sm font-medium text-white dark:text-neutral-900 disabled:opacity-50"
+              className="rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
             >
               적용
             </button>

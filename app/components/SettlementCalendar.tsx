@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { daysInMonth, formatCurrency } from "@/app/lib/calc";
+import { currentDate, daysInMonth, formatCurrency } from "@/app/lib/calc";
 import { settlementByDate, type SettlementEntryLike } from "@/app/lib/settlement";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -12,8 +12,10 @@ function shiftMonth(year: number, month: number, delta: number): { year: number;
 }
 
 export default function SettlementCalendar({ entries }: { entries: SettlementEntryLike[] }) {
-  const now = new Date();
-  const [view, setView] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
+  const [view, setView] = useState(() => {
+    const [year, month] = currentDate().split("-").map(Number);
+    return { year, month };
+  });
   const byDate = settlementByDate(entries);
 
   const totalDays = daysInMonth(view.year, view.month);
@@ -24,7 +26,7 @@ export default function SettlementCalendar({ entries }: { entries: SettlementEnt
   ];
 
   return (
-    <div className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 shadow-sm sm:w-80">
+    <div className="w-full rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 shadow-sm sm:w-80">
       <div className="flex items-center justify-between">
         <button
           type="button"

@@ -14,6 +14,7 @@ import SummaryCards from "@/app/components/SummaryCards";
 import ShopCard from "@/app/components/ShopCard";
 import AddShopForm from "@/app/components/AddShopForm";
 import RevenueChart from "@/app/components/RevenueChart";
+import CostDonut from "@/app/components/CostDonut";
 import InlineEditableName from "@/app/components/InlineEditableName";
 
 export default async function AccountPage({
@@ -48,7 +49,7 @@ export default async function AccountPage({
   const settlement = settlementBalance(settlementEntries);
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 sm:px-6">
       <Link
         href="/"
         className="text-sm text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200"
@@ -68,8 +69,9 @@ export default async function AccountPage({
         />
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <SummaryCards
+          series={chartSeries}
           revenue={totals.revenue}
           fixedCost={totals.fixedCost}
           orderCost={totals.orderCost}
@@ -80,8 +82,11 @@ export default async function AccountPage({
         />
       </div>
 
-      <div className="mt-6">
-        <RevenueChart title={`${account.name} 매출 추이`} data={chartSeries} />
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          <RevenueChart title={`${account.name} 매출과 발주`} data={chartSeries} />
+        </div>
+        <CostDonut revenue={totals.revenue} fixedCost={totals.fixedCost} orderCost={totals.orderCost} tax={totals.tax} />
       </div>
 
       <div className="mt-10">

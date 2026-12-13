@@ -10,11 +10,21 @@ export type ShopLike = {
 /** 매출에 부과되는 세율 */
 export const TAX_RATE = 0.12;
 
+// The deployed server runs on UTC, so calendar dates are always worked out in Korean time.
+const KOREAN_DATE = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** YYYY-MM-DD of the given moment in Korea. */
+export function koreanDate(moment: Date): string {
+  return KOREAN_DATE.format(moment);
+}
+
 export function currentDate(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
-    now.getDate()
-  ).padStart(2, "0")}`;
+  return koreanDate(new Date());
 }
 
 export function daysInMonth(year: number, month: number): number {
@@ -50,7 +60,7 @@ export function formatCurrency(amount: number): string {
 /** Converts a USD amount to KRW using the given rate, truncated to a whole won. */
 export function formatKRW(amountUsd: number, rate: number): string {
   const won = Math.floor(truncateToCents(amountUsd) * rate);
-  return `₩${won.toLocaleString("ko-KR")}`;
+  return `${won < 0 ? "-" : ""}₩${Math.abs(won).toLocaleString("ko-KR")}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -116,10 +126,8 @@ function monthsInRange(from: string, to: string): string[] {
 }
 
 export function defaultRange(): DateRange {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth() + 1;
-  return { from: `${y}-${String(m).padStart(2, "0")}-01`, to: currentDate() };
+  const today = currentDate();
+  return { from: `${today.slice(0, 7)}-01`, to: today };
 }
 
 export function parseRangeParams(from?: string, to?: string): DateRange {
@@ -203,7 +211,7 @@ export function shopTaxForRange(shop: ShopLike, from: string, to: string): numbe
 
 /** The date fixed costs start applying from: the user-set override, or the shop's creation date. */
 export function shopActiveFromDate(shop: ShopLike): string {
-  return shop.activeFrom ?? formatDate(shop.createdAt);
+  return shop.activeFrom ?? koreanDate(shop.createdAt);
 }
 
 /**
@@ -249,7 +257,13 @@ export function sumTotalsForRange(shops: ShopLike[], from: string, to: string) {
 // Trend chart series
 // ---------------------------------------------------------------------------
 
-export type ChartPoint = { key: string; label: string; revenue: number };
+export type ChartPoint = {
+  key: string;
+  label: string;
+  revenue: number;
+  orderCost: number;
+  netProfit: number;
+};
 
 function dailyLabel(date: string): string {
   const [, m, d] = date.split("-");
@@ -267,31 +281,28 @@ export function chartSeriesForRange(
   from: string,
   to: string
 ): { granularity: "day" | "month"; points: ChartPoint[] } {
-  const revenueByDate = new Map<string, number>();
-  for (const shop of shops) {
-    for (const entry of shop.revenueEntries) {
-      revenueByDate.set(entry.date, (revenueByDate.get(entry.date) ?? 0) + entry.amount);
-    }
-  }
+  const point = (key: string, label: string, start: string, end: string): ChartPoint => {
+    const totals = sumTotalsForRange(shops, start, end);
+    return {
+      key,
+      label,
+      revenue: totals.revenue,
+      orderCost: totals.orderCost,
+      netProfit: totals.revenue - totals.fixedCost - totals.orderCost - totals.tax,
+    };
+  };
 
   if (rangeDayCount(from, to) <= 31) {
-    const points = eachDateInRange(from, to).map((date) => ({
-      key: date,
-      label: dailyLabel(date),
-      revenue: revenueByDate.get(date) ?? 0,
-    }));
+    const points = eachDateInRange(from, to).map((date) => point(date, dailyLabel(date), date, date));
     return { granularity: "day", points };
   }
 
-  const revenueByMonth = new Map<string, number>();
-  for (const [date, revenue] of revenueByDate) {
-    const month = date.slice(0, 7);
-    revenueByMonth.set(month, (revenueByMonth.get(month) ?? 0) + revenue);
-  }
-  const points = monthsInRange(from, to).map((month) => ({
-    key: month,
-    label: monthLabel(month),
-    revenue: revenueByMonth.get(month) ?? 0,
-  }));
+  // Each month is clipped to the selected range so the bars add up to the totals.
+  const points = monthsInRange(from, to).map((month) => {
+    const [y, m] = month.split("-").map(Number);
+    const first = `${month}-01`;
+    const last = `${month}-${String(daysInMonth(y, m)).padStart(2, "0")}`;
+    return point(month, monthLabel(month), first > from ? first : from, last < to ? last : to);
+  });
   return { granularity: "month", points };
 }

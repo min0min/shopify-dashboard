@@ -6,6 +6,8 @@ import SummaryCards from "@/app/components/SummaryCards";
 import AccountCard from "@/app/components/AccountCard";
 import AddAccountForm from "@/app/components/AddAccountForm";
 import RevenueChart from "@/app/components/RevenueChart";
+import CostDonut from "@/app/components/CostDonut";
+import ShopRanking from "@/app/components/ShopRanking";
 
 export default async function HomePage({
   searchParams,
@@ -35,18 +37,19 @@ export default async function HomePage({
   const settlement = settlementBalance(settlementEntries);
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 sm:px-6">
       <div>
         <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">
-          샵 매출 · 고정비 대시보드
+          매출 현황
         </h1>
         <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-          구글 계정별로 묶인 쇼피파이 샵의 매출, 고정비, 순이익을 확인하세요.
+          모든 샵을 합친 매출, 비용, 순이익이에요.
         </p>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <SummaryCards
+          series={chartSeries}
           revenue={totals.revenue}
           fixedCost={totals.fixedCost}
           orderCost={totals.orderCost}
@@ -57,8 +60,21 @@ export default async function HomePage({
         />
       </div>
 
-      <div className="mt-6">
-        <RevenueChart title="전체 매출 추이" data={chartSeries} />
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          <RevenueChart title="매출과 발주" data={chartSeries} />
+        </div>
+        <CostDonut revenue={totals.revenue} fixedCost={totals.fixedCost} orderCost={totals.orderCost} tax={totals.tax} />
+      </div>
+
+      <div className="mt-4">
+        <ShopRanking
+          shops={allShops.map((shop) => ({
+            id: shop.id,
+            name: shop.name,
+            revenue: sumTotalsForRange([shop], range.from, range.to).revenue,
+          }))}
+        />
       </div>
 
       <div className="mt-10">

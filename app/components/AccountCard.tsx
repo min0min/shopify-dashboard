@@ -23,7 +23,7 @@ export default function AccountCard({
   return (
     <Link
       href={`/accounts/${id}`}
-      className="group block rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm transition hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-md"
+      className="group block rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-5 shadow-sm transition hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-md"
     >
       <div className="flex items-start justify-between">
         <div>

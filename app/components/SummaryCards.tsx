@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { TAX_RATE, formatCurrency, formatKRW } from "@/app/lib/calc";
+import { TAX_RATE, formatCurrency, formatKRW, type ChartPoint } from "@/app/lib/calc";
+import Sparkline from "@/app/components/Sparkline";
+
+const CARD =
+  "rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 shadow-sm";
+const LABEL = "text-sm text-neutral-500 dark:text-neutral-400";
+const SUB = "text-xs text-neutral-400 dark:text-neutral-500";
+const GOOD = "text-emerald-700 dark:text-emerald-400";
+const BAD = "text-rose-600 dark:text-rose-400";
 
 export default function SummaryCards({
   revenue,
@@ -9,6 +17,7 @@ export default function SummaryCards({
   settlementBalance,
   rangeLabel,
   krwRate,
+  series,
 }: {
   revenue: number;
   fixedCost: number;
@@ -17,79 +26,68 @@ export default function SummaryCards({
   settlementBalance: number;
   rangeLabel: string;
   krwRate: number;
+  series: ChartPoint[];
 }) {
   const netProfit = revenue - fixedCost - orderCost - tax;
   const cards = [
     {
       label: "총 매출",
       value: revenue,
-      tone: "text-neutral-900 dark:text-neutral-100",
+      spark: { values: series.map((p) => p.revenue), color: "var(--series-revenue)" },
     },
     {
-      label: "총 고정비",
-      value: fixedCost,
-      tone: "text-rose-600 dark:text-rose-400",
-    },
-    {
-      label: "총 발주가격",
+      label: "발주 가격",
       value: orderCost,
-      tone: "text-amber-600 dark:text-amber-400",
-    },
-    {
-      label: `세금 (${Math.round(TAX_RATE * 100)}%)`,
-      value: tax,
-      tone: "text-orange-600 dark:text-orange-400",
+      spark: { values: series.map((p) => p.orderCost), color: "var(--series-order)" },
     },
     {
       label: "순이익",
       value: netProfit,
-      tone:
-        netProfit >= 0
-          ? "text-emerald-600 dark:text-emerald-400"
-          : "text-rose-600 dark:text-rose-400",
+      highlight: true,
+      spark: { values: series.map((p) => p.netProfit), color: "var(--series-revenue)" },
     },
+    { label: "고정비", value: fixedCost, note: "선택한 기간만큼 계산" },
+    { label: `세금 (${Math.round(TAX_RATE * 100)}%)`, value: tax, note: "매출 기준" },
   ];
 
   return (
     <div>
-      <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-2">{rangeLabel} 기준</p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      <p className={`${LABEL} mb-2`}>{rangeLabel} 기준</p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {cards.map((c) => (
-          <div
-            key={c.label}
-            className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 shadow-sm"
-          >
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">{c.label}</p>
-            <p className={`mt-1 text-xl sm:text-2xl font-semibold ${c.tone}`}>
+          <div key={c.label} className={c.highlight ? `${CARD} ring-2 ring-brand` : CARD}>
+            <p className={LABEL}>{c.label}</p>
+            <p
+              className={`mt-1 text-xl sm:text-2xl font-semibold ${
+                c.highlight ? (netProfit >= 0 ? GOOD : BAD) : ""
+              }`}
+            >
               {formatCurrency(c.value)}
             </p>
-            <p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
-              {formatKRW(c.value, krwRate)}
-            </p>
+            <p className={SUB}>{formatKRW(c.value, krwRate)}</p>
+            {c.spark ? (
+              <Sparkline values={c.spark.values} color={c.spark.color} />
+            ) : (
+              <p className={`mt-3 ${SUB}`}>{c.note}</p>
+            )}
           </div>
         ))}
         <Link
           href="/settlement"
-          className="group rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 shadow-sm transition hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-md"
+          className="rounded-2xl border border-brand/20 bg-brand-soft dark:bg-brand/20 p-4 shadow-sm transition hover:shadow-md"
         >
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            정산금{" "}
-            <span className="text-neutral-300 dark:text-neutral-600 group-hover:text-neutral-500 dark:group-hover:text-neutral-400">
-              →
-            </span>
-          </p>
+          <p className="text-sm text-brand dark:text-green-300">정산 지갑 →</p>
           <p
             className={`mt-1 text-xl sm:text-2xl font-semibold ${
-              settlementBalance >= 0
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-rose-600 dark:text-rose-400"
+              settlementBalance >= 0 ? "text-brand-strong dark:text-green-200" : BAD
             }`}
           >
             {formatCurrency(settlementBalance)}
           </p>
-          <p className="mt-0.5 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="text-xs text-brand dark:text-green-300">
             {formatKRW(settlementBalance, krwRate)}
           </p>
+          <p className="mt-3 text-xs text-brand dark:text-green-300">전체 누적 잔액</p>
         </Link>
       </div>
     </div>

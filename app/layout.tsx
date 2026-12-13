@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { prisma } from "@/app/lib/prisma";
-import TopNav from "@/app/components/TopNav";
+import { Suspense } from "react";
+import SideNav from "@/app/components/SideNav";
+import TopBar from "@/app/components/TopBar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -59,9 +61,14 @@ export default async function RootLayout({
       lang="ko"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100">
-        <TopNav accounts={navAccounts} revenueByDate={revenueByDate} />
-        {children}
+      <body className="min-h-full flex flex-col md:flex-row bg-[#f3f6f0] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100">
+        <SideNav accounts={navAccounts} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Suspense fallback={null}>
+            <TopBar revenueByDate={revenueByDate} />
+          </Suspense>
+          {children}
+        </div>
       </body>
     </html>
   );
